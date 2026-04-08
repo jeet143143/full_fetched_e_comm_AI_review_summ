@@ -15,7 +15,7 @@ const generateReviewSummary = async (reviews) => {
 
     // Make sure GROQ_API_KEY is available in the environment
     const model = new ChatGroq({
-        model: 'llama3-8b-8192',
+        model: 'llama-3.1-8b-instant',
         temperature: 0,
         apiKey: process.env.GROQ_API_KEY
     });
