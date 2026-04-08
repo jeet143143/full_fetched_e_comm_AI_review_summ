@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store.com</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Store.com</div>
+        <ul class="nav-links" id="nav-links">
+        </ul>
+    </nav>
+
+    <div class="container">
+        <a href="index.html" class="gsap-hero" style="display:inline-block; margin-bottom: 2rem; color:var(--text-muted);">&larr; Return to collection</a>
+
+        <div id="product-container" class="product-split">
+            <div class="product-image-large gsap-hero">
+                <img id="p-img" src="" alt="Loading...">
+            </div>
+            <div class="product-info gsap-reveal">
+                <h1 id="p-name">...</h1>
+                <p id="p-price" class="price"></p>
+                <p id="p-desc" class="desc"></p>
+                
+                <button id="btn-add-cart" class="btn w-100">Add to Bag</button>
+
+                <!-- AI Box -->
+                <div class="ai-box" id="ai-summary">
+                    <h3 style="font-weight:600; font-family:var(--font-heading); margin-bottom:0.8rem;">✨ Intelligent Insight</h3>
+                    <p style="color:var(--text-muted);">Analyzing customer data...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="gsap-reveal">
+            <!-- Review Form -->
+            <div id="review-form-container" class="glass-panel" style="display: none; margin-top: 6rem; margin-bottom:3rem; max-width: 100%;">
+                <form id="review-form">
+                    <h3 style="margin-bottom: 1.5rem; font-weight:600; font-family:var(--font-heading);">Submit Feedback</h3>
+                    <select id="r-rating" required>
+                        <option value="">Select Rating</option>
+                        <option value="5">5 - Excellent</option>
+                        <option value="4">4 - Good</option>
+                        <option value="3">3 - Average</option>
+                        <option value="2">2 - Poor</option>
+                        <option value="1">1 - Terrible</option>
+                    </select>
+                    <textarea id="r-text" rows="3" placeholder="Share your experience with this item..." required></textarea>
+                    <button type="submit" class="btn">Post Review</button>
+                </form>
+            </div>
+
+            <div style="margin-top: 4rem;">
+                <h2 style="margin-bottom: 2rem; font-family:var(--font-heading); font-weight:600;">Customer Reviews</h2>
+                <div id="reviews-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GSAP / Lenis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.33/dist/lenis.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            ui.initLenis();
+            ui.initHeroGSAP();
+            ui.initProductScrollTrigger();
+            
+            const user = ui.getUser();
+            const urlParams = new URLSearchParams(window.location.search);
+            const productId = urlParams.get('id');
+
+            if (!productId) {
+                document.getElementById('product-container').innerHTML = '<p style="color:#ef4444;">No product identified.</p>';
+                return;
+            }
+
+            if (user && user.role === 'customer') {
+                document.getElementById('review-form-container').style.display = 'block';
+            }
+
+            let loadedProduct = null;
+
+            try {
+                loadedProduct = await api.products.getOne(productId);
+                document.title = `${loadedProduct.name} - Store.com`;
+                document.getElementById('p-img').src = loadedProduct.image;
+                document.getElementById('p-name').textContent = loadedProduct.name;
+                document.getElementById('p-price').textContent = `$${loadedProduct.price.toFixed(2)}`;
+                document.getElementById('p-desc').textContent = loadedProduct.description;
+            } catch (error) {
+                ui.showToast('Failed to retrieve item.', 'error');
+            }
+
+            const loadAiSummary = async () => {
+                const aiBox = document.getElementById('ai-summary');
+                try {
+                    const sumData = await api.ai.getSummary(productId);
+                    let prosHtml = sumData.pros && sumData.pros.length > 0 ? `<ul style="margin: 0.5rem 0 0 1.2rem; font-size: 0.95rem; color:var(--text-muted);">${sumData.pros.map(p => `<li>${p}</li>`).join('')}</ul>` : '';
+                    let consHtml = sumData.cons && sumData.cons.length > 0 ? `<ul style="margin: 0.5rem 0 0 1.2rem; font-size: 0.95rem; color:var(--text-muted);">${sumData.cons.map(c => `<li>${c}</li>`).join('')}</ul>` : '';
+
+                    aiBox.innerHTML = `
+                        <h3 style="font-weight:600; font-family:var(--font-heading); margin-bottom:1rem;">✨ Intelligent Insight <span class="sentiment-badge">${sumData.sentiment}</span></h3>
+                        <p style="color:var(--text-dark); font-weight:500; font-size:1rem; line-height:1.6; margin-top:1rem;">${sumData.summary}</p>
+                        ${prosHtml ? `<div style="margin-top:1.5rem; font-family:var(--font-heading); font-weight:600; font-size:0.95rem;">Highlights:</div>${prosHtml}` : ''}
+                        ${consHtml ? `<div style="margin-top:1rem; font-family:var(--font-heading); font-weight:600; font-size:0.95rem;">Drawbacks:</div>${consHtml}` : ''}
+                    `;
+                } catch (error) {
+                    aiBox.innerHTML = `
+                        <h3 style="font-weight:600; font-family:var(--font-heading); margin-bottom:0.5rem;">✨ Intelligent Insight</h3>
+                        <p style="color:var(--text-muted);">Insights unavailable.</p>
+                    `;
+                }
+            };
+            loadAiSummary();
+
+            const loadReviews = async () => {
+                const rList = document.getElementById('reviews-list');
+                try {
+                    const reviews = await api.reviews.getByProduct(productId);
+                    if (reviews.length === 0) {
+                        rList.innerHTML = '<p style="color:var(--text-muted);">No feedback has been provided for this product.</p>';
+                        return;
+                    }
+                    rList.innerHTML = reviews.map(r => `
+                        <div class="review-card">
+                            <div class="rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+                            <div style="font-weight: 500; font-family:var(--font-heading); font-size:1rem; margin-bottom: 0.5rem;">${r.userName}</div>
+                            <p style="color:var(--text-muted); font-size:1rem; line-height:1.6;">"${r.text}"</p>
+                        </div>
+                    `).join('');
+                } catch (error) {
+                    rList.innerHTML = '<p style="color:#ef4444;">Error fetching reviews.</p>';
+                }
+            };
+            loadReviews();
+
+            document.getElementById('btn-add-cart').addEventListener('click', () => {
+                if (!loadedProduct) return;
+                
+                let cart = JSON.parse(localStorage.getItem('cart')) || [];
+                const existing = cart.find(i => i._id === loadedProduct._id);
+                if (existing) {
+                    existing.quantity += 1;
+                } else {
+                    cart.push({ ...loadedProduct, quantity: 1 });
+                }
+                localStorage.setItem('cart', JSON.stringify(cart));
+                ui.showToast('Added to bag.');
+            });
+
+            const rForm = document.getElementById('review-form');
+            if (rForm) {
+                rForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!user) return;
+
+                    const rating = document.getElementById('r-rating').value;
+                    const text = document.getElementById('r-text').value;
+
+                    try {
+                        await api.reviews.create({ productId, rating, text });
+                        ui.showToast('Feedback submitted.');
+                        rForm.reset();
+                        loadReviews();
+                        loadAiSummary();
+                    } catch (error) {
+                        ui.showToast(error.message, 'error');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

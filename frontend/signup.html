@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration - Store.com</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Store.com</div>
+        <ul class="nav-links" id="nav-links">
+        </ul>
+    </nav>
+
+    <div class="flex-center-screen">
+        <div class="glass-panel gsap-hero">
+            <h2 style="margin-bottom: 2.5rem; font-family:var(--font-heading); font-weight: 600; text-align: center; font-size: 2.2rem;">Create Account</h2>
+            <form id="signup-form">
+                <input type="text" id="name" placeholder="Full Name" required>
+                <input type="email" id="email" placeholder="Email Address" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <select id="role" required>
+                    <option value="" disabled selected>Select Account Type</option>
+                    <option value="customer">Customer</option>
+                    <option value="admin">Administrator</option>
+                </select>
+                <button type="submit" class="btn w-100" style="margin-top:1rem;">Register</button>
+            </form>
+            <p style="text-align: center; margin-top:2.5rem; color: var(--text-muted); font-size:0.95rem;">
+                Already have an account? <a href="login.html" style="font-weight: 500; font-family:var(--font-heading);">Sign In</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- GSAP / Lenis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.33/dist/lenis.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            ui.initLenis();
+            ui.initHeroGSAP();
+
+            document.getElementById('signup-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('name').value;
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const role = document.getElementById('role').value;
+
+                try {
+                    const data = await api.auth.register({ name, email, password, role });
+                    localStorage.setItem('token', data.token);
+                    
+                    const userStr = JSON.stringify({
+                        id: data._id, name: data.name, email: data.email, role: data.role
+                    });
+                    localStorage.setItem('user', userStr);
+                    
+                    window.location.href = 'index.html';
+                } catch (error) {
+                    ui.showToast(error.message, 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

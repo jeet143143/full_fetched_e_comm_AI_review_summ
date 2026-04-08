@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store.com</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <div class="logo">Store.com</div>
+        <ul class="nav-links" id="nav-links">
+        </ul>
+    </nav>
+
+    <section class="hero">
+        <h1 class="hero-title gsap-hero">Beautiful Simplicity.</h1>
+        <p class="hero-subtitle gsap-hero">Elevate your daily routine with our curated selection of premium essentials.</p>
+        <button class="btn gsap-hero" style="margin-top: 2rem;" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Shop Collection</button>
+    </section>
+
+    <div class="container" id="products-section">
+        <h2 class="section-header gsap-reveal">Featured Curation</h2>
+        
+        <div id="loader" style="text-align:center; padding:3rem; color:var(--text-muted);">Loading collection...</div>
+        
+        <div id="products-container" class="products-grid" style="display:none;">
+            <!-- Products loaded via JS -->
+        </div>
+    </div>
+
+    <!-- GSAP / Lenis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.33/dist/lenis.min.js"></script>
+    
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const container = document.getElementById('products-container');
+            const loader = document.getElementById('loader');
+            
+            ui.initLenis();
+            ui.initHeroGSAP();
+
+            try {
+                const products = await api.products.getAll();
+                loader.style.display = 'none';
+                container.style.display = 'grid';
+                container.innerHTML = '';
+                
+                if (products.length === 0) {
+                    container.innerHTML = '<p style="color:var(--text-muted);">Collection is currently empty.</p>';
+                    return;
+                }
+
+                products.forEach((p) => {
+                    const card = document.createElement('a'); // Make entire card clickable natively
+                    card.href = `product.html?id=${p._id}`;
+                    card.className = 'product-card gsap-reveal';
+                    card.innerHTML = `
+                        <div class="card-image-wrapper">
+                            <img src="${p.image}" alt="${p.name}">
+                        </div>
+                        <div class="card-content">
+                            <h3>${p.name}</h3>
+                            <p class="price">$${p.price.toFixed(2)}</p>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                ui.initProductScrollTrigger();
+
+            } catch (error) {
+                container.innerHTML = '<p style="color:#ef4444;">Error mapping products.</p>';
+                ui.showToast(error.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

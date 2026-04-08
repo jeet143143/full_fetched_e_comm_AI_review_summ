@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "env": {
+    "MONGODB_URI": "mongodb+srv://senapatijeet2004_db_user:FZRs0yk2RFdfzC7p@cluster0.pb0lira.mongodb.net/?appName=Cluster0",
+    "GROQ_API_KEY": "your_groq_api_key_here",
+    "JWT_SECRET": "f7b5a8c9e0d1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7"
+  },
+  "builds": [
+    {
+      "src": "backend/server.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "frontend/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/backend/server.js"
+    },
+    {
+      "src": "/css/(.*)",
+      "dest": "/frontend/css/$1"
+    },
+    {
+      "src": "/js/(.*)",
+      "dest": "/frontend/js/$1"
+    },
+    {
+      "src": "/assets/(.*)",
+      "dest": "/frontend/assets/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/frontend/$1"
+    }
+  ]
+}
